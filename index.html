@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="theme-color" content="#1a1a2e"/>
+<meta name="description" content="Life Tracker — Score your weeks, own your seasons."/>
+<link rel="manifest" href="manifest.json"/>
+<title>EPOCH — Life Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0e0e14;
+  --surface: #16161f;
+  --surface2: #1e1e2a;
+  --border: rgba(255,255,255,0.07);
+  --text: #e8e6df;
+  --text-muted: rgba(232,230,223,0.45);
+  --text-dim: rgba(232,230,223,0.22);
+  --accent: #c8b89a;
+  --accent2: #7c9e87;
+  --spring: #a8d5a2;
+  --summer: #f4c97a;
+  --autumn: #e07b54;
+  --winter: #7eacc4;
+  --score1: #3a3a3a;
+  --score2: #3d5a40;
+  --score3: #4a7a52;
+  --score4: #5a9e65;
+  --score5: #6ec97b;
+  --radius: 16px;
+  --mono: 'DM Mono', monospace;
+  --serif: 'Playfair Display', Georgia, serif;
+  --sans: 'DM Sans', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Grain overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.6;
+}
+
+/* Setup screen */
+#setup-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+.brand {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.4em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 2.5rem;
+}
+
+.setup-title {
+  font-family: var(--serif);
+  font-size: clamp(2.8rem, 10vw, 5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  margin-bottom: 1rem;
+  background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.setup-quote {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--text-muted);
+  max-width: 320px;
+  line-height: 1.7;
+  margin-bottom: 3rem;
+}
+
+.setup-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2rem 1.75rem;
+  width: 100%;
+  max-width: 380px;
+  text-align: left;
+}
+
+.setup-card label {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.setup-card p {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-bottom: 1.25rem;
+}
+
+.date-input {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  padding: 0.85rem 1rem;
+  width: 100%;
+  margin-bottom: 1.25rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.date-input:focus { border-color: var(--accent); }
+
+.btn-primary {
+  background: var(--text);
+  color: var(--bg);
+  border: none;
+  border-radius: 10px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 1rem 1.5rem;
+  width: 100%;
+  cursor: pointer;
+  font-weight: 400;
+  transition: opacity 0.2s, transform 0.1s;
+}
+
+.btn-primary:active { opacity: 0.8; transform: scale(0.98); }
+
+/* Main app */
+#app-screen { display: none; padding-bottom: 4rem; }
+
+.app-header {
+  padding: 1.5rem 1.25rem 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header-brand {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.4em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.header-reset {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.5rem;
+  color: var(--text-muted);
+  transition: color 0.2s;
+}
+.header-reset:hover { color: var(--autumn); }
+
+/* Hero card */
+.hero-card {
+  margin: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.75rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-card::before {
+  content: '';
+  position: absolute;
+  top: -40px; right: -40px;
+  width: 180px; height: 180px;
+  border-radius: 50%;
+  opacity: 0.07;
+  background: radial-gradient(circle, var(--season-color, var(--accent)) 0%, transparent 70%);
+}
+
+.season-label {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--season-color, var(--accent));
+  margin-bottom: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.season-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--season-color, var(--accent));
+  display: inline-block;
+}
+
+.hero-title {
+  font-family: var(--serif);
+  font-size: clamp(2rem, 8vw, 3rem);
+  font-weight: 900;
+  line-height: 1;
+  margin-bottom: 1rem;
+  color: var(--text);
+}
+
+.hero-meta {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  line-height: 2;
+}
+
+.hero-meta strong {
+  color: var(--text);
+  font-weight: 400;
+}
+
+.hero-quote {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+/* Stats grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0 1.25rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.stat-cell {
+  padding: 1.1rem 0.5rem;
+  text-align: center;
+  border-right: 1px solid var(--border);
+}
+.stat-cell:last-child { border-right: none; }
+
+.stat-num {
+  font-family: var(--serif);
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 0.4rem;
+  color: var(--text);
+}
+
+.stat-num.accent { color: var(--accent2); }
+.stat-num.big { color: var(--text); }
+
+.stat-label {
+  font-family: var(--mono);
+  font-size: 0.48rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  line-height: 1.3;
+}
+
+/* Legend */
+.legend {
+  margin: 0 1.25rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+.legend-row:last-child { margin-bottom: 0; }
+
+.legend-swatch {
+  width: 18px; height: 18px;
+  border-radius: 4px;
+  border: 1px solid rgba(255,255,255,0.1);
+  flex-shrink: 0;
+}
+
+.legend-arrow { color: var(--text-dim); }
+
+.legend-hint {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  text-align: center;
+  color: var(--text-dim);
+  margin-top: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+/* Seasons / week grid */
+.seasons-container { padding: 0 1.25rem; }
+
+.season-section {
+  margin-bottom: 2rem;
+}
+
+.season-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.season-header-title {
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.season-header-meta {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 5px;
+}
+
+.week-cell {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: rgba(255,255,255,0.5);
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.week-cell:active { transform: scale(0.9); }
+.week-cell:hover { transform: scale(1.08); box-shadow: 0 0 12px rgba(255,255,255,0.08); }
+
+/* States */
+.week-cell.future      { background: #1a1a24; border-color: rgba(255,255,255,0.04); cursor: default; color: transparent; }
+.week-cell.future:hover { transform: none; box-shadow: none; }
+.week-cell.current     { background: var(--bg); border: 2px solid var(--accent); box-shadow: 0 0 16px rgba(200,184,154,0.2); }
+.week-cell.holiday     { background: #1c2030; border-color: rgba(126,172,196,0.2); }
+.week-cell.holiday.scored { /* handled by score classes */ }
+
+.week-cell.score0  { background: #252530; }
+.week-cell.score1  { background: var(--score1); }
+.week-cell.score2  { background: var(--score2); }
+.week-cell.score3  { background: var(--score3); }
+.week-cell.score4  { background: var(--score4); }
+.week-cell.score5  { background: var(--score5); box-shadow: 0 0 8px rgba(110,201,123,0.3); }
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(6px);
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.modal-overlay.active { opacity: 1; pointer-events: all; }
+
+.modal-sheet {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: 1.5rem 1.5rem 2.5rem;
+  width: 100%;
+  max-width: 500px;
+  transform: translateY(30px);
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+.modal-overlay.active .modal-sheet { transform: translateY(0); }
+
+.modal-handle {
+  width: 36px; height: 3px;
+  background: var(--border);
+  border-radius: 99px;
+  margin: 0 auto 1.5rem;
+}
+
+.modal-week-label {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+}
+
+.modal-title {
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+  color: var(--text);
+}
+
+.modal-date {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  margin-bottom: 1.25rem;
+}
+
+.modal-question {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  line-height: 1.65;
+  margin-bottom: 1.5rem;
+}
+
+.score-buttons {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 1.25rem;
+}
+
+.score-btn {
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  padding: 0.9rem 0.5rem;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.15s, box-shadow 0.15s;
+  font-family: var(--mono);
+}
+
+.score-btn:active { transform: scale(0.92); }
+
+.score-btn .score-num {
+  font-size: 1.3rem;
+  font-weight: 400;
+  display: block;
+  margin-bottom: 0.2rem;
+  font-family: var(--serif);
+  font-weight: 700;
+}
+
+.score-btn .score-word {
+  font-size: 0.52rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.score-btn[data-score="1"] { background: #2a1f1f; color: #c47a7a; }
+.score-btn[data-score="2"] { background: #1f2a20; color: #85b887; }
+.score-btn[data-score="3"] { background: #222a28; color: #7aae90; }
+.score-btn[data-score="4"] { background: #1c2b22; color: #6ec97b; }
+.score-btn[data-score="5"] { background: #1a2e1f; color: #a8f0b5; }
+
+.score-btn.selected { 
+  border-color: currentColor; 
+  box-shadow: 0 0 16px rgba(255,255,255,0.1);
+  transform: scale(1.04);
+}
+
+.modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.btn-secondary {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 0.85rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.btn-secondary:hover { background: var(--surface); }
+
+/* Install banner */
+#install-banner {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 1rem 1.25rem;
+  display: none;
+  align-items: center;
+  gap: 1rem;
+  z-index: 500;
+}
+
+#install-banner.visible { display: flex; }
+
+.install-text {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.install-text strong { color: var(--text); display: block; }
+
+.btn-install {
+  background: var(--text);
+  color: var(--bg);
+  border: none;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dismiss-install {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+/* Animations */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hero-card, .stats-grid, .legend, .season-section {
+  animation: fadeUp 0.5s ease both;
+}
+.stats-grid { animation-delay: 0.08s; }
+.legend { animation-delay: 0.14s; }
+.season-section:nth-child(1) { animation-delay: 0.18s; }
+.season-section:nth-child(2) { animation-delay: 0.22s; }
+.season-section:nth-child(3) { animation-delay: 0.26s; }
+.season-section:nth-child(4) { animation-delay: 0.30s; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 99px; }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="brand">Epoch — Life Tracker</div>
+  <h1 class="setup-title">Your life<br/>in seasons.</h1>
+  <p class="setup-quote">"The unexamined life is not worth living." Enter the first day of your journey. Score each week honestly, at the end of it. No one is watching. The record is yours alone.</p>
+  <div class="setup-card">
+    <label for="start-date">First day of your journey</label>
+    <p>All seasons and weeks are calculated from this one date. You can start from today or from any past date.</p>
+    <input type="date" id="start-date" class="date-input"/>
+    <button class="btn-primary" onclick="buildCalendar()">BEGIN MY JOURNEY →</button>
+  </div>
+</div>
+
+<!-- APP SCREEN -->
+<div id="app-screen">
+  <div class="app-header">
+    <span class="header-brand">Epoch</span>
+    <button class="header-reset" onclick="resetApp()">↺ reset</button>
+  </div>
+
+  <div class="hero-card" id="hero-card">
+    <!-- filled by JS -->
+  </div>
+
+  <div class="stats-grid" id="stats-grid">
+    <!-- filled by JS -->
+  </div>
+
+  <div class="legend">
+    <div class="legend-row">
+      <div class="legend-swatch" style="background:#252530;"></div>
+      <span class="legend-arrow">→</span>
+      <div class="legend-swatch" style="background:var(--score1);"></div>
+      <div class="legend-swatch" style="background:var(--score2);"></div>
+      <div class="legend-swatch" style="background:var(--score3);"></div>
+      <div class="legend-swatch" style="background:var(--score4);"></div>
+      <div class="legend-swatch" style="background:var(--score5);"></div>
+      <span style="margin-left:4px;">Week unscored → score 1–5</span>
+    </div>
+    <div class="legend-row">
+      <div class="legend-swatch" style="background:var(--bg); border:2px solid var(--accent);"></div>
+      <span>This week</span>
+      <div class="legend-swatch" style="background:#1a1a24; margin-left:8px;"></div>
+      <span>Future week</span>
+    </div>
+    <div class="legend-hint">← tap any past week to score it</div>
+  </div>
+
+  <div class="seasons-container" id="seasons-container">
+    <!-- filled by JS -->
+  </div>
+</div>
+
+<!-- SCORE MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-week-label" id="modal-week-label"></div>
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-date" id="modal-date"></div>
+    <div class="modal-question">How productive and meaningful was this week,<br/>in your honest assessment?</div>
+    <div class="score-buttons" id="score-buttons">
+      <button class="score-btn" data-score="1" onclick="selectScore(1)">
+        <span class="score-num">1</span><span class="score-word">Poor</span>
+      </button>
+      <button class="score-btn" data-score="2" onclick="selectScore(2)">
+        <span class="score-num">2</span><span class="score-word">Low</span>
+      </button>
+      <button class="score-btn" data-score="3" onclick="selectScore(3)">
+        <span class="score-num">3</span><span class="score-word">Okay</span>
+      </button>
+      <button class="score-btn" data-score="4" onclick="selectScore(4)">
+        <span class="score-num">4</span><span class="score-word">Good</span>
+      </button>
+      <button class="score-btn" data-score="5" onclick="selectScore(5)">
+        <span class="score-num">5</span><span class="score-word">Great</span>
+      </button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="clearScore()">Clear Score</button>
+      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <div class="install-text">
+    <strong>Add to Home Screen</strong>
+    Install Epoch for offline access
+  </div>
+  <button class="btn-install" id="install-btn">INSTALL</button>
+  <button class="dismiss-install" onclick="dismissInstall()">✕</button>
+</div>
+
+<script>
+// =====================
+// DATA & STATE
+// =====================
+const TOTAL_YEARS = 4;
+const WEEKS_PER_SEASON = 13;
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+const SEASON_COLORS = {
+  'Spring': '#a8d5a2',
+  'Summer': '#f4c97a',
+  'Autumn': '#e07b54',
+  'Winter': '#7eacc4'
+};
+const SEASON_ICONS = { Spring: '🌱', Summer: '☀️', Autumn: '🍂', Winter: '❄️' };
+
+const QUOTES = [
+  "The secret of getting ahead is getting started.",
+  "What you do today is what matters most.",
+  "Small daily improvements lead to staggering long-term results.",
+  "A year from now you'll wish you had started today.",
+  "Make each day your masterpiece.",
+  "The days are long, but the decades are short.",
+  "Invest in yourself. Your career is the engine of your wealth.",
+  "Every week is a vote for who you are becoming.",
+  "The best time to plant a tree was 20 years ago. The second best time is now.",
+  "Discipline is choosing between what you want now and what you want most.",
+  "Time is the scarcest resource; unless it is managed, nothing else can be managed.",
+  "Life is not measured by the number of breaths we take, but by the moments that take our breath away.",
+  "Either you run the day or the day runs you.",
+  "The quality of your life is determined by the quality of your weeks.",
+];
+
+let state = {
+  startDate: null,
+  scores: {},
+  totalWeeks: TOTAL_YEARS * 4 * WEEKS_PER_SEASON
+};
+
+let modalWeekIndex = null;
+let selectedScore = null;
+let deferredInstallPrompt = null;
+
+// =====================
+// PERSISTENCE
+// =====================
+function save() {
+  localStorage.setItem('epoch_start', state.startDate);
+  localStorage.setItem('epoch_scores', JSON.stringify(state.scores));
+}
+
+function load() {
+  const start = localStorage.getItem('epoch_start');
+  const scores = localStorage.getItem('epoch_scores');
+  if (start) {
+    state.startDate = start;
+    state.scores = scores ? JSON.parse(scores) : {};
+    return true;
+  }
+  return false;
+}
+
+// =====================
+// DATE HELPERS
+// =====================
+function addDays(date, days) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function weekStart(weekIndex) {
+  return addDays(state.startDate, weekIndex * 7);
+}
+
+function weekEnd(weekIndex) {
+  return addDays(state.startDate, weekIndex * 7 + 6);
+}
+
+function formatDate(d) {
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase();
+}
+
+function getToday() {
+  const t = new Date();
+  t.setHours(0,0,0,0);
+  return t;
+}
+
+function currentWeekIndex() {
+  const today = getToday();
+  const start = new Date(state.startDate);
+  const diff = Math.floor((today - start) / (7 * 24 * 3600 * 1000));
+  return Math.max(0, Math.min(diff, state.totalWeeks - 1));
+}
+
+function getSeasonName(weekIndex) {
+  const seasonInYear = Math.floor((weekIndex % (WEEKS_PER_SEASON * 4)) / WEEKS_PER_SEASON);
+  return SEASONS[seasonInYear];
+}
+
+function getYearNumber(weekIndex) {
+  return Math.floor(weekIndex / (WEEKS_PER_SEASON * 4)) + 1;
+}
+
+function getSeasonWeekNumber(weekIndex) {
+  return (weekIndex % WEEKS_PER_SEASON) + 1;
+}
+
+function currentSeasonName() {
+  return getSeasonName(currentWeekIndex());
+}
+
+// =====================
+// SETUP
+// =====================
+function buildCalendar() {
+  const val = document.getElementById('start-date').value;
+  if (!val) { alert('Please choose a start date.'); return; }
+  state.startDate = val;
+  state.scores = {};
+  save();
+  showApp();
+}
+
+function resetApp() {
+  if (!confirm('Reset your entire journey? All scores will be lost.')) return;
+  localStorage.clear();
+  state = { startDate: null, scores: {}, totalWeeks: TOTAL_YEARS * 4 * WEEKS_PER_SEASON };
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('setup-screen').style.display = 'flex';
+}
+
+// =====================
+// RENDER APP
+// =====================
+function showApp() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+  renderAll();
+}
+
+function renderAll() {
+  renderHero();
+  renderStats();
+  renderSeasons();
+}
+
+function renderHero() {
+  const cwi = currentWeekIndex();
+  const season = getSeasonName(cwi);
+  const year = getYearNumber(cwi);
+  const weekInSeason = getSeasonWeekNumber(cwi);
+  const totalElapsed = cwi + 1;
+  const color = SEASON_COLORS[season];
+  const quote = QUOTES[cwi % QUOTES.length];
+  const today = getToday();
+
+  const card = document.getElementById('hero-card');
+  card.style.setProperty('--season-color', color);
+  card.innerHTML = `
+    <div class="season-label">
+      <span class="season-dot" style="background:${color}"></span>
+      ${season} · Year ${year}
+    </div>
+    <h2 class="hero-title">${season}<br/>Season</h2>
+    <div class="hero-meta">
+      Week ${weekInSeason} of ${WEEKS_PER_SEASON} this season<br/>
+      Today: <strong>${formatDate(today)}</strong><br/>
+      Overall week ${totalElapsed} of ${state.totalWeeks}
+    </div>
+    <div class="hero-quote">"${quote}"</div>
+  `;
+}
+
+function renderStats() {
+  const cwi = currentWeekIndex();
+  const elapsed = cwi; // weeks fully completed
+  const scored = Object.keys(state.scores).length;
+  const remaining = state.totalWeeks - cwi - 1;
+  
+  const scoreVals = Object.values(state.scores);
+  const avg = scored > 0 ? (scoreVals.reduce((a,b)=>a+b,0)/scored).toFixed(1) : '—';
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-cell">
+      <div class="stat-num accent">${elapsed}</div>
+      <div class="stat-label">weeks<br/>elapsed</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-num accent">${scored}</div>
+      <div class="stat-label">weeks<br/>scored</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-num" style="font-size:1.4rem;padding-top:0.2rem;">${avg}</div>
+      <div class="stat-label">average<br/>score</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-num big" style="font-size:1.5rem;">${remaining}</div>
+      <div class="stat-label">weeks<br/>remaining</div>
+    </div>
+  `;
+}
+
+function renderSeasons() {
+  const container = document.getElementById('seasons-container');
+  container.innerHTML = '';
+  const cwi = currentWeekIndex();
+  const today = getToday();
+
+  const totalSeasons = TOTAL_YEARS * 4;
+
+  for (let s = 0; s < totalSeasons; s++) {
+    const yearNum = Math.floor(s / 4) + 1;
+    const seasonName = SEASONS[s % 4];
+    const color = SEASON_COLORS[seasonName];
+    const startWeek = s * WEEKS_PER_SEASON;
+    const endWeek = startWeek + WEEKS_PER_SEASON;
+    const seasonStartDate = weekStart(startWeek);
+    
+    // Only render seasons that have started or are within next 2 seasons
+    if (startWeek > cwi + WEEKS_PER_SEASON * 2) break;
+
+    const section = document.createElement('div');
+    section.className = 'season-section';
+
+    const seasonStartFmt = formatDate(seasonStartDate);
+    section.innerHTML = `
+      <div class="season-header">
+        <span class="season-header-title" style="color:${color}">${SEASON_ICONS[seasonName]} ${seasonName}</span>
+        <span style="font-family:var(--mono);font-size:0.6rem;color:var(--text-muted)">Year ${yearNum}</span>
+        <span class="season-header-meta">${seasonStartFmt}</span>
+      </div>
+      <div class="week-grid" id="grid-${s}"></div>
+    `;
+    container.appendChild(section);
+
+    const grid = section.querySelector(`#grid-${s}`);
+    for (let w = 0; w < WEEKS_PER_SEASON; w++) {
+      const wi = startWeek + w;
+      const cell = document.createElement('div');
+      cell.className = 'week-cell';
+      cell.textContent = w + 1;
+
+      if (wi > cwi) {
+        cell.classList.add('future');
+      } else if (wi === cwi) {
+        cell.classList.add('current');
+      } else {
+        const score = state.scores[wi];
+        if (score !== undefined) {
+          cell.classList.add(`score${score}`);
+        } else {
+          cell.classList.add('score0');
+          cell.onclick = () => openModal(wi, seasonName, yearNum, w);
+        }
+        if (score === undefined) {
+          // clickable
+        } else {
+          cell.onclick = () => openModal(wi, seasonName, yearNum, w);
+        }
+      }
+
+      grid.appendChild(cell);
+    }
+  }
+}
+
+// =====================
+// MODAL
+// =====================
+function openModal(weekIndex, seasonName, yearNum, weekInSeason) {
+  modalWeekIndex = weekIndex;
+  selectedScore = state.scores[weekIndex] ?? null;
+
+  const ws = weekStart(weekIndex);
+  const we = weekEnd(weekIndex);
+
+  document.getElementById('modal-week-label').textContent = `${seasonName} — Year ${yearNum}`;
+  document.getElementById('modal-title').textContent = `Week ${weekInSeason + 1}`;
+  document.getElementById('modal-date').textContent = `${formatDate(ws)} → ${formatDate(we)}`;
+
+  // Reset button states
+  document.querySelectorAll('.score-btn').forEach(btn => btn.classList.remove('selected'));
+  if (selectedScore) {
+    const btn = document.querySelector(`.score-btn[data-score="${selectedScore}"]`);
+    if (btn) btn.classList.add('selected');
+  }
+
+  document.getElementById('modal-overlay').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('active');
+  modalWeekIndex = null;
+  selectedScore = null;
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+function selectScore(score) {
+  selectedScore = score;
+  document.querySelectorAll('.score-btn').forEach(btn => btn.classList.remove('selected'));
+  const btn = document.querySelector(`.score-btn[data-score="${score}"]`);
+  if (btn) btn.classList.add('selected');
+
+  // Auto-save after brief moment
+  setTimeout(() => {
+    if (selectedScore !== null && modalWeekIndex !== null) {
+      state.scores[modalWeekIndex] = selectedScore;
+      save();
+      closeModal();
+      renderAll();
+    }
+  }, 350);
+}
+
+function clearScore() {
+  if (modalWeekIndex !== null) {
+    delete state.scores[modalWeekIndex];
+    save();
+    closeModal();
+    renderAll();
+  }
+}
+
+// =====================
+// INSTALL (PWA)
+// =====================
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const banner = document.getElementById('install-banner');
+  if (!localStorage.getItem('epoch_install_dismissed')) {
+    banner.classList.add('visible');
+  }
+});
+
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById('install-banner').classList.remove('visible');
+});
+
+function dismissInstall() {
+  document.getElementById('install-banner').classList.remove('visible');
+  localStorage.setItem('epoch_install_dismissed', '1');
+}
+
+// =====================
+// INIT
+// =====================
+document.addEventListener('DOMContentLoaded', () => {
+  // Set default date to today
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('start-date').value = today;
+
+  if (load() && state.startDate) {
+    showApp();
+  }
+
+  // Register service worker for offline
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+});
+</script>
+</body>
+</html>
